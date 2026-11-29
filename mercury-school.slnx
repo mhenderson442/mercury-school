@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/mercury-school-api/mercury-school-api.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/mercury-school-web-test/mercury-school-web-test.csproj" />
+  </Folder>
+</Solution>
