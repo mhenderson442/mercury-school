@@ -1,0 +1,11 @@
+@baseUrl = https://localhost:7260/api/account
+
+@id = {2E1DF1B5-080F-4059-8B22-C3288EEE6E09}
+
+GET {{baseUrl}}/{{id}} HTTP/1.1
+Accept: application/json
+
+### Bad Request
+GET {{baseUrl}}/ HTTP/1.1
+Accept: application/json
+
