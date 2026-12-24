@@ -3,6 +3,7 @@ using MercurySchoolApi.Infrastructure.SqlServer;
 using MercurySchoolApi.Models.Entities;
 using MercurySchoolApi.Repositories;
 using MercurySchoolWebTest.TestHelpers;
+using MercurySchoolWebTest.TestHelpers.MockedEntities;
 using Moq;
 
 namespace MercurySchoolWebTest.RepositoryTests;
@@ -41,7 +42,7 @@ public class AccountRepositoryTests
 		Func<Task> act = () => accountRepository.CreateAccountAsync(accountName);
 
 		// Assert
-		_ = await act.Should().ThrowAsync<ArgumentException>();
+		await act.Should().ThrowAsync<ArgumentException>();
 	}
 
 	[Fact(DisplayName = "CreateAccountAsync should reject names longer than the maximum length")]
@@ -65,14 +66,13 @@ public class AccountRepositoryTests
 		var configuration = TestConfiguration.CreateSqlServerConfiguration();
 		var connectionFactory = new SqlConnectionFactory(configuration);
 		var accountRepository = new AccountRepository(connectionFactory);
-		var validId = Guid.Parse("A48FAB69-7D79-475F-B94B-7FBBADEC16C9");
 
 		// Act
-		var account = await accountRepository.GetAccountByIdAsync(validId);
+		var account = await accountRepository.GetAccountByIdAsync(MockedAccount.ValidId);
 
 		// Assert
 		account.Should().NotBeNull();
-		account.Id.Should().Be(validId);
+		account.Id.Should().Be(MockedAccount.ValidId);
 	}
 
 	[Fact(DisplayName = "GetAccountByIdAsync should throw InvalidOperationException when an invalid ID is provided")]
@@ -81,6 +81,7 @@ public class AccountRepositoryTests
 		// Arrange
 		var configuration = TestConfiguration.CreateSqlServerConfiguration();
 		var connectionFactory = new SqlConnectionFactory(configuration);
+
 		var accountRepository = new AccountRepository(connectionFactory);
 		var invalidId = Guid.Empty;
 
@@ -88,6 +89,28 @@ public class AccountRepositoryTests
 		Func<Task> act = () => accountRepository.GetAccountByIdAsync(invalidId);
 
 		// Assert
-		_ = await act.Should().ThrowAsync<InvalidOperationException>();
+		await act.Should().ThrowAsync<InvalidOperationException>();
+	}
+
+	
+	[Theory(DisplayName = "UpdateAccountStatusAsync should persist the account status")]
+	[InlineData(AccountStatus.Active)]
+	[InlineData(AccountStatus.Suspended)]
+	[InlineData(AccountStatus.Inactive)]
+	[InlineData(AccountStatus.Unknown)]
+	public async Task UpdateAccountStatusAsync_ShouldPersistAccountStatus(AccountStatus expectedStatus)
+	{
+		// Arrange
+		var configuration = TestConfiguration.CreateSqlServerConfiguration();
+		var connectionFactory = new SqlConnectionFactory(configuration);
+
+		var accountRepository = new AccountRepository(connectionFactory);		
+
+		// Act
+		await accountRepository.UpdateAccountStatusAsync(MockedAccount.ValidId, expectedStatus);
+
+		// Assert
+		var updatedAccount = await accountRepository.GetAccountByIdAsync(MockedAccount.ValidId);
+		updatedAccount.AccountStatus.Should().Be(expectedStatus);
 	}
 }

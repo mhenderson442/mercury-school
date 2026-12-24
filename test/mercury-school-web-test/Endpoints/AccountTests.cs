@@ -7,59 +7,146 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using MercurySchoolWebTest.TestHelpers.MockedServices;
+using MercurySchoolWebTest.TestHelpers.MockedEntities;
 
 namespace MercurySchoolWebTest.Endpoints;
 
 public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
 	private readonly WebApplicationFactory<Program> _factory = factory;
+	private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+	{
+		Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) }
+	};
 
 	[Fact(DisplayName = "Account endpoint should return 400 Bad Request when ID is missing")]
 	public async Task GetAccountEndpoint_ShouldReturn400BadRequestWhenIdIsMissing()
 	{
-		using var client = _factory.CreateClient();
+		// Arrange
+		var accountService = MockAccountService.CreateMockAccountServiceForGetRequests(MockedAccount.TestAccount, MockedAccount.TestAccountId);
 
+		using var app = CreateWebApplicationFactory(accountService);
+		using var client = app.CreateClient();
+
+		// Act
 		var response = await client.GetAsync("/api/account");
 
+		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 	}
 
 	[Fact(DisplayName = "Account endpoint should return the account with the requested ID")]
 	public async Task GetAccountEndpoint_ShouldReturnAccountWithRequestedId()
 	{
-		var id = Guid.NewGuid();
-		var expectedAccount = new Account(id, "Test account");
-		var accountService = CreateMockAccountService(expectedAccount, id);
+		// Arrange
+		var accountService = MockAccountService.CreateMockAccountServiceForGetRequests(MockedAccount.TestAccount, MockedAccount.TestAccountId);
 
 		using var app = CreateWebApplicationFactory(accountService);
 		using var client = app.CreateClient();
 
-		var response = await client.GetAsync($"/api/account/{id}");
-		var account = await response.Content.ReadFromJsonAsync<Account>();
+		// Act
+		var response = await client.GetAsync($"/api/account/{MockedAccount.TestAccountId}");
+		var account = await response.Content.ReadFromJsonAsync<Account>(JsonOptions);
 
+		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
 		account.Should().NotBeNull();
 		
-		account!.Id.Should().Be(id);
-		account.Name.Should().Be(expectedAccount.Name);
+		account!.Id.Should().Be(MockedAccount.TestAccountId);
+		account.Name.Should().Be(MockedAccount.TestAccount.Name);
 		
 		accountService.Verify(
-			service => service.GetAccountByIdAsync(id, It.IsAny<CancellationToken>()),
+			service => service.GetAccountByIdAsync(MockedAccount.TestAccountId, It.IsAny<CancellationToken>()),
 			Times.Once);
+	}
+
+	[Fact(DisplayName = "PATCH account endpoint should return 204 when status is updated")]
+	public async Task PatchAccountEndpoint_ShouldReturn204NoContent_WhenStatusIsUpdated()
+	{
+		var accountId = MockedAccount.TestAccountId;
+		var accountStatus = AccountStatus.Active;
+
+		var accountService = MockAccountService.CreateMockAccountServiceForPatchRequests(accountId, accountStatus);
+
+		var httpContent = CreateJsonContent(accountStatus);
+		var requestUri = $"/api/account/{accountId}";
+
+		using var app = CreateWebApplicationFactory(accountService);
+		using var client = app.CreateClient();
+
+		var request = new HttpRequestMessage(HttpMethod.Patch, requestUri)
+		{
+			Content = httpContent
+		};
+
+		var response = await client.SendAsync(request);
+
+		response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+		accountService.Verify(
+			service => service.UpdateAccountStatusAsync(accountId, accountStatus, It.IsAny<CancellationToken>()),
+			Times.Once);
+	}
+
+	/// <summary>
+	/// Creates JSON HTTP content containing the account status name.
+	/// </summary>
+	/// <param name="accountStatus">The account status.</param>
+	/// <returns>JSON HTTP content for updating the account status.</returns>
+	private static JsonContent CreateJsonContent(AccountStatus accountStatus)
+	{
+		var updateRequest = new { AccountStatus = accountStatus.ToString() };
+		var httpContent = JsonContent.Create(updateRequest);
+
+		return httpContent;
+	}
+
+	[Theory]
+	[InlineData("99")]
+	[InlineData("\"NotAStatus\"")]
+	public async Task PatchAccountEndpoint_ShouldReturn400BadRequest_WhenStatusIsInvalid(string statusJson)
+	{
+		var accountId = MockedAccount.TestAccountId;
+		var accountService = new Mock<IAccountService>();
+		using var app = CreateWebApplicationFactory(accountService);
+		using var client = app.CreateClient();
+		using var content = new StringContent(statusJson, System.Text.Encoding.UTF8, "application/json");
+
+		var response = await client.PatchAsync(
+			$"/api/account/{accountId}",
+			content);
+
+		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+		accountService.Verify(
+			service => service.UpdateAccountStatusAsync(
+				It.IsAny<Guid>(),
+				It.IsAny<AccountStatus>(),
+				It.IsAny<CancellationToken>()),
+			Times.Never);
 	}
 
 	[Fact(DisplayName = "Account endpoint should return 201 Created")]
 	public async Task PostAccountEndpoint_ShouldReturn201Created()
 	{
-		using var client = _factory.CreateClient();
+		// Arrange
+		var account = MockedAccount.TestAccount;
+		var accountService = MockAccountService.CreateMockAccountServiceForPostRequests(account);
+		using var app = CreateWebApplicationFactory(accountService);
+
+		using var client = app.CreateClient();
 		var accountName = "Test account";
 
+		// Act
 		var response = await client.PostAsJsonAsync("/api/account", new { Name = accountName });
 
+		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.Created);
 		response.Headers.Location.Should().NotBeNull();
 
-		var createdAccount = await response.Content.ReadFromJsonAsync<Account>();
+		var createdAccount = await response.Content.ReadFromJsonAsync<Account>(JsonOptions);
 		
 		createdAccount.Should().NotBeNull();
 		createdAccount!.Id.Should().NotBeEmpty();
@@ -71,19 +158,11 @@ public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixtur
 	[Fact(DisplayName = "Account endpoint should return 400 Bad Request for an invalid account")]
 	public async Task PostAccountEndpoint_ShouldReturn400BadRequestForInvalidAccount()
 	{
-		using var client = _factory.CreateClient();
+		var accountService = MockAccountService.CreateMockAccountServiceForPostRequests(MockedAccount.TestAccount);
+
+		using var app = CreateWebApplicationFactory(accountService);
+		using var client = app.CreateClient();
 		var response = await client.PostAsJsonAsync("/api/account", new { Name = "  " });
-
-		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-	}
-
-	[Fact(DisplayName = "Account endpoint should return 400 Bad Request when account name is too long")]
-	public async Task PostAccountEndpoint_ShouldReturn400BadRequestWhenNameExceedsMaximumLength()
-	{
-		using var client = _factory.CreateClient();
-		var name = new string('A', Account.MaxNameLength + 1);
-
-		var response = await client.PostAsJsonAsync("/api/account", new { Name = name });
 
 		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 	}
@@ -91,29 +170,26 @@ public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixtur
 	[Fact(DisplayName = "Account endpoint should return 400 Bad Request for invalid input")]
 	public async Task PostAccountEndpoint_ShouldReturn400BadRequestForInvalidInput()
 	{
-		using var client = _factory.CreateClient();
+		var accountService = MockAccountService.CreateMockAccountServiceForPostRequests(MockedAccount.TestAccount);
+		using var app = CreateWebApplicationFactory(accountService);
+		using var client = app.CreateClient();
 		var response = await client.PostAsync("/api/account", content: null);
 
 		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 	}
 
-	/// <summary>
-	/// Creates a mock account service configured to return the expected account for the specified identifier.
-	/// </summary>
-	/// <param name="expectedAccount">The account returned when the mock service retrieves an account.</param>
-	/// <param name="id">The identifier used to match account retrieval requests.</param>
-	/// <returns>A mock account service configured for the specified account and identifier.</returns>
-	private static Mock<IAccountService> CreateMockAccountService(Account expectedAccount, Guid id)
+	[Fact(DisplayName = "Account endpoint should return 400 Bad Request when account name is too long")]
+	public async Task PostAccountEndpoint_ShouldReturn400BadRequestWhenNameExceedsMaximumLength()
 	{
+		var accountService = MockAccountService.CreateMockAccountServiceForPostRequests(MockedAccount.TestAccount);
+		using var app = CreateWebApplicationFactory(accountService);
+		using var client = app.CreateClient();
+		var name = new string('A', Account.MaxNameLength + 1);
 
-		var accountService = new Mock<IAccountService>();
-		accountService
-			.Setup(service => service.GetAccountByIdAsync(id, It.IsAny<CancellationToken>()))
-			.ReturnsAsync(expectedAccount);
+		var response = await client.PostAsJsonAsync("/api/account", new { Name = name });
 
-		return accountService;
+		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 	}
-
 	/// <summary>
 	/// Creates a web application factory configured with a mock account service.
 	/// </summary>
@@ -123,8 +199,10 @@ public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixtur
 		return _factory.WithWebHostBuilder(builder =>
 		   builder.ConfigureTestServices(services =>
 		   {
-			   services.RemoveAll<IAccountService>();
-			   services.AddSingleton(accountService.Object);
+			   services
+				   .RemoveAll<IAccountService>()
+				   .AddScoped(_ => accountService.Object);
 		   }));
 	}
+
 }

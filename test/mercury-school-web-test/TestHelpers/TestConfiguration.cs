@@ -4,6 +4,13 @@ namespace MercurySchoolWebTest.TestHelpers;
 
 internal static class TestConfiguration
 {
+	/// <summary>
+	/// Creates the SQL Server configuration.
+	/// </summary>
+	/// <remarks>Environment variables override user secrets, and user secrets override the default in-memory
+	/// values.</remarks>
+	/// <returns>An <see cref="IConfiguration"/> containing SQL Server settings loaded from defaults, user secrets, and environment
+	/// variables.</returns>
 	public static IConfiguration CreateSqlServerConfiguration()
 	{
 		return new ConfigurationBuilder()

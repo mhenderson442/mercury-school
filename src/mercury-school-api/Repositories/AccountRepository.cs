@@ -1,7 +1,6 @@
 using MercurySchoolApi.Infrastructure.SqlServer;
 using MercurySchoolApi.Models.Entities;
 using System.Data;
-using System.Reflection.PortableExecutable;
 
 namespace MercurySchoolApi.Repositories;
 
@@ -18,11 +17,12 @@ public class AccountRepository(ISqlConnectionFactory sqlConnectionFactory) : IAc
 		command.CommandType = CommandType.StoredProcedure;
 		command.CommandText = "api.CreateAccount";
 		command.Parameters.AddWithValue("@Name", accountName);
-		
+
 		await connection.OpenAsync();
 		await using var reader = await command.ExecuteReaderAsync();
 
-		if (await reader.ReadAsync()){
+		if (await reader.ReadAsync())
+		{
 			var id = reader.GetGuid(reader.GetOrdinal("Id"));
 			var name = reader.GetString(reader.GetOrdinal("Name"));
 
@@ -47,10 +47,25 @@ public class AccountRepository(ISqlConnectionFactory sqlConnectionFactory) : IAc
 		if (await reader.ReadAsync())
 		{
 			var name = reader.GetString(reader.GetOrdinal("Name"));
-			return new Account(id, name);
+			var accountStatusId = reader.GetInt32(reader.GetOrdinal("AccountStatusId"));
+			return new Account(id, name, (AccountStatus)accountStatusId);
 		}
 
 		throw new InvalidOperationException($"No account found with ID {id}");
+	}
+
+	public async Task UpdateAccountStatusAsync(Guid id, AccountStatus accountStatus)
+	{
+		await using var connection = sqlConnectionFactory.CreateConnection();
+		await using var command = connection.CreateCommand();
+
+		command.CommandText = "api.UpdateAccountStatus";
+		command.CommandType = CommandType.StoredProcedure;
+		command.Parameters.AddWithValue("@Id", id);
+		command.Parameters.AddWithValue("@AccountStatusId", accountStatus);
+
+		await connection.OpenAsync();
+		await command.ExecuteNonQueryAsync();
 	}
 
 	/// <summary>

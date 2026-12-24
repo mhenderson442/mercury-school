@@ -21,4 +21,12 @@ public interface IAccountRepository
 	/// <param name="accountName">The name of the account to create.</param>
 	/// <returns>A task that represents the asynchronous operation. The task result contains the newly created account.</returns>
 	Task<Account> CreateAccountAsync(string accountName);
+
+	/// <summary>
+	/// Updates the status of an account.
+	/// </summary>
+	/// <param name="id">The unique identifier of the account.</param>
+	/// <param name="accountStatus">The new account status.</param>
+	/// <returns>A task that represents the asynchronous operation.</returns>
+	Task UpdateAccountStatusAsync(Guid id, AccountStatus accountStatus);
 }

@@ -19,11 +19,13 @@ public static class AccountEndpoints
 	public static IEndpointRouteBuilder MapAccountEndpoints(this IEndpointRouteBuilder endpoints)
 	{
 		endpoints.MapGet("/api/account", () => Results.BadRequest("Account ID is required."));
+		
 		endpoints.MapGet(
 			"/api/account/{id:guid}",
 			async (Guid id, IAccountService accountService, CancellationToken cancellationToken) =>
 				await accountService.GetAccountByIdAsync(id, cancellationToken));
 
+		endpoints.MapPatch("/api/account/{id:guid}", UpdateAccountStatusAsync);
 
 		endpoints.MapPost(
 			"/api/account",
@@ -43,6 +45,33 @@ public static class AccountEndpoints
 				return Results.Created($"/api/account/{account.Id}", account);
 			});
 
+
 		return endpoints;
 	}
+
+	/// <summary>
+	/// Updates the status of an account.
+	/// </summary>
+	/// <param name="id">The unique identifier of the account.</param>
+	/// <param name="request">The request containing the new account status.</param>
+	/// <param name="accountService">The service used to update the account status.</param>
+	/// <param name="cancellationToken">A token to cancel the operation.</param>
+	/// <returns>A task that represents the asynchronous operation. The result contains a no-content response when successful or a
+	/// bad-request response when the status is invalid.</returns>
+	private static async Task<IResult> UpdateAccountStatusAsync(
+		Guid id,
+		UpdateAccountStatusRequest request,
+		IAccountService accountService,
+		CancellationToken cancellationToken)
+	{
+		if (AccountStatusNotDefined(request))
+		{
+			return Results.BadRequest("The account status is invalid.");
+		}
+
+		await accountService.UpdateAccountStatusAsync(id, request.AccountStatus, cancellationToken);
+		return Results.NoContent();
+	}
+
+	private static bool AccountStatusNotDefined(UpdateAccountStatusRequest request) => !Enum.IsDefined(request.AccountStatus);
 }

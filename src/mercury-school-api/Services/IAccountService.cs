@@ -13,6 +13,15 @@ public interface IAccountService
     Task<Account> GetAccountByIdAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Updates the status of the specified account.
+    /// </summary>
+    /// <param name="id">The unique identifier of the account.</param>
+    /// <param name="accountStatus">The new status to assign to the account.</param>
+    /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    Task UpdateAccountStatusAsync(Guid id, AccountStatus accountStatus, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Creates a new account.
     /// </summary>
     /// <param name="accountName">The name of the account to create.</param>

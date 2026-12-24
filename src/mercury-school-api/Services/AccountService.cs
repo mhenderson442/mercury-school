@@ -15,6 +15,7 @@ public sealed class AccountService(IAccountRepository accountRepository) : IAcco
 	/// </summary>
 	private readonly IAccountRepository _accountRepository = accountRepository;
 
+	/// <inheritdoc />
 	public async Task<Account> CreateAccountAsync(string accountName, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
@@ -33,4 +34,12 @@ public sealed class AccountService(IAccountRepository accountRepository) : IAcco
 
 		return account;
     }
+
+	/// <inheritdoc />
+	public async Task UpdateAccountStatusAsync(Guid id, AccountStatus accountStatus, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		await _accountRepository.UpdateAccountStatusAsync(id, accountStatus);
+	}
 }

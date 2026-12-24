@@ -24,4 +24,13 @@ public class AccountTests
 		Assert.Throws<ArgumentException>(() => new Account(name));
 	}
 
+	[Fact]
+	public void Constructor_WhenStatusProvided_SetsAccountStatus()
+	{
+		var status = AccountStatus.Suspended;
+
+		var account = new Account(Guid.NewGuid(), "Test account", status);
+
+		Assert.Equal(status, account.AccountStatus);
+	}
 }
