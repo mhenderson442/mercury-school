@@ -1,5 +1,6 @@
 using MercurySchoolApi.Models.Entities;
 using MercurySchoolApi.Repositories;
+using MercurySchoolApi.Contracts.Pagination;
 
 namespace MercurySchoolApi.Services;
 
@@ -12,10 +13,26 @@ public sealed class PersonService(IPersonRepository personRepository) : IPersonS
 	private readonly IPersonRepository _personRepository = personRepository;
 
 	/// <inheritdoc />
-	public Task<Person> CreatePersonAsync(string firstName, string? middleName, string lastName, CancellationToken cancellationToken)
+	public async Task<PagedResponse<Person>> GetPeopleAsync(int pageNumber, int pageSize, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 
-		return _personRepository.CreatePersonAsync(firstName, middleName, lastName);
+		return await _personRepository.GetPeopleAsync(pageNumber, pageSize);
+	}
+
+	/// <inheritdoc />
+	public async Task<Person> CreatePersonAsync(string firstName, string? middleName, string lastName, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return await _personRepository.CreatePersonAsync(firstName, middleName, lastName);
+	}
+
+	/// <inheritdoc />
+	public async Task<Person?> GetPersonByIdAsync(Guid personId, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return await _personRepository.GetPersonByIdAsync(personId);
 	}
 }

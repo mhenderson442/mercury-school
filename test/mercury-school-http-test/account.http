@@ -1,18 +1,22 @@
-@baseUrl = https://localhost:7260/api/account
+@baseUrl = https://localhost:7260/api
 
-@id = {2E1DF1B5-080F-4059-8B22-C3288EEE6E09}
+@id = {693755D9-88D8-45E1-9043-4504C11AD835}
 
-GET {{baseUrl}}/{{id}} HTTP/1.1
+GET {{baseUrl}}/account/{{id}} HTTP/1.1
 Accept: application/json
 
 ### Bad Request
-GET {{baseUrl}}/ HTTP/1.1
+GET {{baseUrl}}/account HTTP/1.1
 Accept: application/json
 
 ### Update account status
-PATCH {{baseUrl}}/{{id}} HTTP/1.1
+PATCH {{baseUrl}}/account/{{id}} HTTP/1.1
 Content-Type: application/json
 
 {
   "AccountStatus": "Active"
 }
+
+### Get Person by Id
+GET {{baseUrl}}/person/{{id}} HTTP/1.1
+Accept: application/json

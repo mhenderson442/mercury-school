@@ -4,6 +4,9 @@ using MercurySchoolWebTest.TestHelpers;
 
 namespace MercurySchoolWebTest.InfrastructureTests.SqlServer;
 
+/// <summary>
+/// Provides tests for the SQL Server connection factory.
+/// </summary>
 public class SqlConnectionFactoryTests
 {
 	[Fact(DisplayName = "SqlConnectionFactory should create a valid SQL connection")]

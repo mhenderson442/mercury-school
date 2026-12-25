@@ -1,7 +1,11 @@
-﻿using MercurySchoolApi.Models.Entities;
+﻿using FluentAssertions;
+using MercurySchoolApi.Models.Entities;
 
 namespace MercurySchoolWebTest.Models.Entities;
 
+/// <summary>
+/// Contains tests for Account construction and initialization.
+/// </summary>
 public class AccountTests
 {
 	[Fact(DisplayName = "Account constructor should throw ArgumentException when name is null or whitespace")]
@@ -11,7 +15,12 @@ public class AccountTests
 		string name = null!;
 
 		// Act & Assert
-		Assert.Throws<ArgumentNullException>(() => new Account(name));
+		Action act = () =>
+		{
+			Account account = new(name);
+		};
+
+		act.Should().Throw<ArgumentNullException>();
 	}
 
 	[Fact(DisplayName = "Account constructor should throw ArgumentException when name is whitespace")]
@@ -21,7 +30,12 @@ public class AccountTests
 		var name = "   ";
 
 		// Act & Assert
-		Assert.Throws<ArgumentException>(() => new Account(name));
+		Action act = () =>
+		{
+			Account account = new(name);
+		};
+
+		act.Should().Throw<ArgumentException>();
 	}
 
 	[Fact]
@@ -31,6 +45,6 @@ public class AccountTests
 
 		var account = new Account(Guid.NewGuid(), "Test account", status);
 
-		Assert.Equal(status, account.AccountStatus);
+		account.AccountStatus.Should().Be(status);
 	}
 }

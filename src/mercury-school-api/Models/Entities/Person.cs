@@ -34,6 +34,12 @@ public sealed class Person : IEntity
 		}
 
 		ArgumentException.ThrowIfNullOrWhiteSpace(firstName);
+		
+		if (middleName is not null)
+		{
+			ArgumentException.ThrowIfNullOrWhiteSpace(middleName);
+		}
+		
 		ArgumentException.ThrowIfNullOrWhiteSpace(lastName);
 
 		Id = id;

@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Configuration;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MercurySchoolWebTest.TestHelpers;
 
@@ -11,7 +13,7 @@ internal static class TestConfiguration
 	/// values.</remarks>
 	/// <returns>An <see cref="IConfiguration"/> containing SQL Server settings loaded from defaults, user secrets, and environment
 	/// variables.</returns>
-	public static IConfiguration CreateSqlServerConfiguration()
+	internal static IConfiguration CreateSqlServerConfiguration()
 	{
 		return new ConfigurationBuilder()
 			.AddInMemoryCollection(new Dictionary<string, string?>
@@ -26,5 +28,19 @@ internal static class TestConfiguration
 			.AddUserSecrets<Program>(optional: true)
 			.AddEnvironmentVariables()
 			.Build();
+	}
+
+	/// <summary>
+	/// Creates JSON serializer options configured for camel-case property names and enum values, with indented output.
+	/// </summary>
+	/// <returns>A configured <see cref="JsonSerializerOptions"/> instance.</returns>
+	internal static JsonSerializerOptions CreateJsonSerializerOptions()
+	{		
+		var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+		{
+			Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) }
+		};
+
+		return options;
 	}
 }

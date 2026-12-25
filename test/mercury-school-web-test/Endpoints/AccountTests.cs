@@ -1,27 +1,27 @@
 ﻿using FluentAssertions;
 using MercurySchoolApi.Models.Entities;
 using MercurySchoolApi.Services;
-using Microsoft.AspNetCore.TestHost;
+using MercurySchoolWebTest.TestHelpers;
+using MercurySchoolWebTest.TestHelpers.MockedEntities;
+using MercurySchoolWebTest.TestHelpers.MockedServices;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using System.Net;
 using System.Text.Json;
-using System.Text.Json.Serialization;
-using MercurySchoolWebTest.TestHelpers.MockedServices;
-using MercurySchoolWebTest.TestHelpers.MockedEntities;
 
 namespace MercurySchoolWebTest.Endpoints;
 
+/// <summary>
+/// Provides integration tests for account API endpoints.
+/// </summary>
+/// <param name="factory">The factory used to create the test web application.</param>
 public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
+	private static readonly JsonSerializerOptions JsonOptions = TestConfiguration.CreateJsonSerializerOptions();
 	private readonly WebApplicationFactory<Program> _factory = factory;
-	private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-	{
-		Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) }
-	};
-
 	[Fact(DisplayName = "Account endpoint should return 400 Bad Request when ID is missing")]
 	public async Task GetAccountEndpoint_ShouldReturn400BadRequestWhenIdIsMissing()
 	{
@@ -54,10 +54,10 @@ public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixtur
 		// Assert
 		response.StatusCode.Should().Be(HttpStatusCode.OK);
 		account.Should().NotBeNull();
-		
+
 		account!.Id.Should().Be(MockedAccount.TestAccountId);
 		account.Name.Should().Be(MockedAccount.TestAccount.Name);
-		
+
 		accountService.Verify(
 			service => service.GetAccountByIdAsync(MockedAccount.TestAccountId, It.IsAny<CancellationToken>()),
 			Times.Once);
@@ -89,19 +89,6 @@ public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixtur
 		accountService.Verify(
 			service => service.UpdateAccountStatusAsync(accountId, accountStatus, It.IsAny<CancellationToken>()),
 			Times.Once);
-	}
-
-	/// <summary>
-	/// Creates JSON HTTP content containing the account status name.
-	/// </summary>
-	/// <param name="accountStatus">The account status.</param>
-	/// <returns>JSON HTTP content for updating the account status.</returns>
-	private static JsonContent CreateJsonContent(AccountStatus accountStatus)
-	{
-		var updateRequest = new { AccountStatus = accountStatus.ToString() };
-		var httpContent = JsonContent.Create(updateRequest);
-
-		return httpContent;
 	}
 
 	[Theory]
@@ -147,11 +134,11 @@ public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixtur
 		response.Headers.Location.Should().NotBeNull();
 
 		var createdAccount = await response.Content.ReadFromJsonAsync<Account>(JsonOptions);
-		
+
 		createdAccount.Should().NotBeNull();
 		createdAccount!.Id.Should().NotBeEmpty();
 		createdAccount.Name.Should().Be(accountName);
-		
+
 		response.Headers.Location!.ToString().Should().Be($"/api/account/{createdAccount.Id}");
 	}
 
@@ -190,6 +177,19 @@ public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixtur
 
 		response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 	}
+
+	/// <summary>
+	/// Creates JSON HTTP content containing the account status name.
+	/// </summary>
+	/// <param name="accountStatus">The account status.</param>
+	/// <returns>JSON HTTP content for updating the account status.</returns>
+	private static JsonContent CreateJsonContent(AccountStatus accountStatus)
+	{
+		var updateRequest = new { AccountStatus = accountStatus.ToString() };
+		var httpContent = JsonContent.Create(updateRequest);
+
+		return httpContent;
+	}
 	/// <summary>
 	/// Creates a web application factory configured with a mock account service.
 	/// </summary>
@@ -204,5 +204,4 @@ public class AccountTests(WebApplicationFactory<Program> factory) : IClassFixtur
 				   .AddScoped(_ => accountService.Object);
 		   }));
 	}
-
 }

@@ -18,14 +18,17 @@ public static class AccountEndpoints
 	/// <returns>The endpoint route builder with the account endpoints registered.</returns>
 	public static IEndpointRouteBuilder MapAccountEndpoints(this IEndpointRouteBuilder endpoints)
 	{
-		endpoints.MapGet("/api/account", () => Results.BadRequest("Account ID is required."));
+		endpoints.MapGet("/api/account", () => Results.BadRequest("Account ID is required."))
+			.WithTags("Accounts");
 		
 		endpoints.MapGet(
 			"/api/account/{id:guid}",
 			async (Guid id, IAccountService accountService, CancellationToken cancellationToken) =>
-				await accountService.GetAccountByIdAsync(id, cancellationToken));
+				await accountService.GetAccountByIdAsync(id, cancellationToken))
+			.WithTags("Accounts");
 
-		endpoints.MapPatch("/api/account/{id:guid}", UpdateAccountStatusAsync);
+		endpoints.MapPatch("/api/account/{id:guid}", UpdateAccountStatusAsync)
+			.WithTags("Accounts");
 
 		endpoints.MapPost(
 			"/api/account",
@@ -43,7 +46,8 @@ public static class AccountEndpoints
 
 				var account = new Account(request.Name);
 				return Results.Created($"/api/account/{account.Id}", account);
-			});
+			})
+			.WithTags("Accounts");
 
 
 		return endpoints;

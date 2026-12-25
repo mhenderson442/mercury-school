@@ -1,6 +1,6 @@
+using MercurySchoolApi.Contracts.Pagination;
 using MercurySchoolApi.Infrastructure.SqlServer;
 using MercurySchoolApi.Models.Entities;
-using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using System.Data;
 
 namespace MercurySchoolApi.Repositories;
@@ -8,6 +8,12 @@ namespace MercurySchoolApi.Repositories;
 /// <inheritdoc />
 public sealed class PersonRepository(ISqlConnectionFactory sqlConnectionFactory) : IPersonRepository
 {
+	/// <inheritdoc />
+	public async Task<PagedResponse<Person>> GetPeopleAsync(int pageNumber, int pageSize)
+	{
+		throw new NotImplementedException("Person listing persistence has not been implemented.");
+	}
+
 	/// <inheritdoc />
 	public async Task<Person> CreatePersonAsync(string firstName, string? middleName, string lastName)
 	{
@@ -19,7 +25,7 @@ public sealed class PersonRepository(ISqlConnectionFactory sqlConnectionFactory)
 		command.Parameters.AddWithValue("@FirstName", firstName);
 		command.Parameters.AddWithValue("@LastName", lastName);
 
-		var middleNameParameter = command.Parameters.Add("@MiddleName", SqlDbType.NVarChar, 64); 
+		var middleNameParameter = command.Parameters.Add("@MiddleName", SqlDbType.NVarChar, 64);
 
 		middleNameParameter.Value = middleName is null
 			? DBNull.Value
@@ -38,7 +44,7 @@ public sealed class PersonRepository(ISqlConnectionFactory sqlConnectionFactory)
 	}
 
 	/// <inheritdoc />
-	public async Task<Person> GetPersonByIdAsync(Guid id)
+	public async Task<Person?> GetPersonByIdAsync(Guid id)
 	{
 		await using var connection = sqlConnectionFactory.CreateConnection();
 		await using var command = connection.CreateCommand();
@@ -55,13 +61,13 @@ public sealed class PersonRepository(ISqlConnectionFactory sqlConnectionFactory)
 		{
 			var firstName = reader.GetString(reader.GetOrdinal("FirstName"));
 			var middleNameOrdinal = reader.GetOrdinal("MiddleName");
-			
-			var middleName = reader.IsDBNull(middleNameOrdinal) ? null : reader.GetString(middleNameOrdinal);			
+
+			var middleName = reader.IsDBNull(middleNameOrdinal) ? null : reader.GetString(middleNameOrdinal);
 			var lastName = reader.GetString(reader.GetOrdinal("LastName"));
-			
+
 			return new Person(id, firstName, middleName, lastName);
 		}
 
-		throw new InvalidOperationException("Failed to get person.");
+		return null;
 	}
-}	
+}
